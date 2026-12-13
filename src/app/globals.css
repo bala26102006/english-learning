@@ -1,0 +1,119 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Unique calm design system: Warm Ivory Parchment × Royal Plum × Soft Saffron
+   WCAG AA+ contrast, zero loud gradients, zero heavy shadows */
+:root {
+  --background: 38 38% 96%;          /* #F9F6F0 warm ivory parchment */
+  --foreground: 285 16% 13%;         /* #231B26 deep espresso-plum ink */
+  --card: 0 0% 100%;                 /* #FFFFFF crisp card surface */
+  --card-foreground: 285 16% 13%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 285 16% 13%;
+  --primary: 282 43% 31%;            /* #5B2C6F royal plum (AA > 8.5:1) */
+  --primary-foreground: 0 0% 100%;
+  --primary-soft: 282 36% 94%;       /* #F3ECF6 soft lavender-mist */
+  --secondary: 35 28% 92%;           /* #F1EBE3 warm linen */
+  --secondary-foreground: 285 16% 18%;
+  --muted: 35 22% 91%;               /* #EDE7DF soft sandstone */
+  --muted-foreground: 282 10% 39%;   /* #665B6B accessible muted ink (> 5.6:1) */
+  --accent: 282 36% 94%;
+  --accent-foreground: 282 43% 26%;
+  --destructive: 354 62% 42%;        /* #AE2936 refined crimson */
+  --destructive-foreground: 0 0% 100%;
+  --success: 160 55% 27%;            /* #1F6B52 deep forest sage */
+  --success-soft: 156 42% 93%;       /* #E5F4EE */
+  --warning: 27 68% 42%;             /* #B45F22 warm terracotta saffron */
+  --warning-soft: 34 80% 93%;        /* #FBF0DF soft cream-saffron */
+  --border: 32 22% 85%;              /* #E2D9CE warm sand hairline */
+  --input: 32 20% 82%;
+  --ring: 282 43% 31%;
+  --radius: 0.95rem;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-font-size="sm"] {
+  font-size: 15px;
+}
+
+html[data-font-size="md"] {
+  font-size: 16px;
+}
+
+html[data-font-size="lg"] {
+  font-size: 18px;
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-inter), var(--font-tamil), system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+/* Visually stable mixed Tamil + English typography */
+.mixed-script {
+  font-size-adjust: from-font;
+}
+
+@supports not (font-size-adjust: from-font) {
+  .mixed-script {
+    line-height: 1.65;
+  }
+}
+
+.tamil-text {
+  font-family: var(--font-tamil), var(--font-inter), system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+/* Skip link for keyboard navigation */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  padding: 0.75rem 1rem;
+  border-radius: 0 0 var(--radius) 0;
+  font-weight: 600;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+/* Native <dialog> modal scroll containment (no body overflow lock) */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.25rem;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  max-width: min(92vw, 440px);
+  width: 100%;
+  box-shadow: 0 18px 40px -24px rgba(35, 27, 38, 0.35);
+}
+
+dialog::backdrop {
+  background-color: rgba(35, 27, 38, 0.42);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  backdrop-filter: blur(2px);
+}
+
+@layer utilities {
+  .app-container {
+    @apply mx-auto w-full max-w-[480px] sm:max-w-[560px] md:max-w-[680px] px-4 sm:px-6;
+  }
+}

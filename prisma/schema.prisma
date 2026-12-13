@@ -1,0 +1,205 @@
+// Operational Prisma Schema for Pesalam (Tamil-first English learning platform)
+// Uses SQLite for rapid local development.
+// To migrate to PostgreSQL for production:
+//   1. Change `provider = "sqlite"` to `provider = "postgresql"`
+//   2. Set `DATABASE_URL` to your PostgreSQL connection string
+//   3. Run `npx prisma db push` or `npx prisma migrate deploy`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String            @id @default(cuid())
+  email              String            @unique
+  passwordHash       String?
+  name               String?
+  image              String?
+  emailVerified      DateTime?
+  nativeLanguage     String            @default("Tamil")
+  currentLevel       String            @default("BEGINNER") // BEGINNER | INTERMEDIATE | PRO | FLUENCY
+  subscriptionStatus String            @default("FREE")     // FREE | PLUS | PRO
+  streak             Int               @default(0)
+  totalMinutes       Int               @default(0)
+  todayMinutes       Int               @default(0)
+  dailyGoalMinutes   Int               @default(10)
+  lastActiveDate     String?
+  language           String            @default("ta")
+  fontSize           String            @default("md")
+  voiceMode          Boolean           @default(true)
+  slowSpeech         Boolean           @default(false)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  accounts           Account[]
+  progress           UserProgress[]
+  speakingAttempts   SpeakingAttempt[]
+  errorPatterns      ErrorPattern[]
+  placementResults   PlacementResult[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Language {
+  id      String   @id @default(cuid())
+  code    String   @unique // "en" | "ta"
+  name    String
+  lessons Lesson[]
+}
+
+model Lesson {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  titleTamil      String
+  languageId      String
+  language        Language @relation(fields: [languageId], references: [id], onDelete: Restrict)
+  difficultyLevel String   // BEGINNER | INTERMEDIATE | PRO | FLUENCY
+  cefrLevel       String   // A1 | A2 | B1 | B2 | C1
+  contentJson     String   // JSON: { descriptionEn, descriptionTa, durationMin, phrases, exercise, speakingPrompt }
+  isFree          Boolean  @default(true)
+  orderIndex      Int
+
+  progress         UserProgress[]
+  speakingAttempts SpeakingAttempt[]
+
+  @@index([difficultyLevel])
+  @@index([orderIndex])
+}
+
+model Scenario {
+  id                   String   @id @default(cuid())
+  slug                 String   @unique
+  title                String
+  titleTamil           String
+  level                String   // BEGINNER | INTERMEDIATE | PRO | FLUENCY
+  situationPrompt      String
+  situationPromptTamil String
+  interlocutorRole     String   @default("Partner")
+  openerEn             String   @default("")
+  openerTa             String   @default("")
+  sampleResponsesJson  String   // JSON array of natural responses + tips
+  createdAt            DateTime @default(now())
+
+  speakingAttempts SpeakingAttempt[]
+}
+
+model UserProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  status      String    @default("NOT_STARTED") // NOT_STARTED | IN_PROGRESS | COMPLETED
+  score       Int       @default(0)
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+}
+
+model SpeakingAttempt {
+  id                 String    @id @default(cuid())
+  userId             String
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scenarioId         String?
+  scenario           Scenario? @relation(fields: [scenarioId], references: [id], onDelete: SetNull)
+  lessonId           String?
+  lesson             Lesson?   @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  transcript         String
+  audioPath          String?
+  grammarScore       Int       @default(0)
+  fluencyScore       Int       @default(0)
+  pronunciationScore Int       @default(0)
+  vocabularyScore    Int       @default(0)
+  overallScore       Int       @default(0)
+  createdAt          DateTime  @default(now())
+
+  feedbacks Feedback[]
+
+  @@index([userId])
+  @@index([scenarioId])
+  @@index([lessonId])
+}
+
+model Feedback {
+  id               String          @id @default(cuid())
+  attemptId        String
+  attempt          SpeakingAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  errorType        String          // ARTICLE | TENSE | PREPOSITION | PLURAL | WORD_ORDER | PRONUNCIATION | OTHER
+  originalText     String
+  correctedText    String
+  explanationTamil String
+  createdAt        DateTime        @default(now())
+
+  @@index([attemptId])
+}
+
+model ErrorPattern {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  errorType       String   // ARTICLE | TENSE | PREPOSITION | PLURAL | WORD_ORDER | PRONUNCIATION | OTHER
+  occurrenceCount Int      @default(1)
+  masteryScore    Int      @default(40) // 0..100
+  nextReviewDate  DateTime
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, errorType])
+  @@index([userId])
+  @@index([nextReviewDate])
+}
+
+model PlacementResult {
+  id            String   @id @default(cuid())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answersJson   String
+  score         Int
+  assignedLevel String   // BEGINNER | INTERMEDIATE | PRO | FLUENCY
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PlacementQuestion {
+  id             String  @id @default(cuid())
+  code           String  @unique
+  kind           String  // grammar | vocab | translation | speaking | situation
+  difficulty     Int     @default(1)
+  order          Int
+  promptTa       String?
+  promptEn       String
+  contextAudio   String?
+  optionsJson    String?
+  correctIndex   Int?
+  acceptedJson   String?
+  keywordsJson   String?
+  requiresPolite Boolean @default(false)
+  explanationTa  String?
+  explanationEn  String?
+}
